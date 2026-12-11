@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Block Drop</title>
+<meta name="claude:search" content="Block Drop is a calm falling-block puzzle game. Steer and rotate four-cell pieces as they fall and fill whole rows to clear them; the pace rises with each level. Minimal, muted look with large on-screen buttons for phones and keyboard controls for desktop.">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1>Block Drop</h1>
+    <button class="icon" id="pause" type="button" aria-label="Pause">Pause</button>
+  </header>
+  <section class="stats" aria-live="polite">
+    <div><span>Score</span><b id="score">0</b></div>
+    <div><span>Lines</span><b id="lines">0</b></div>
+    <div><span>Level</span><b id="level">1</b></div>
+    <div class="next"><span>Next</span><canvas id="next" width="48" height="48" aria-label="Next piece"></canvas></div>
+  </section>
+  <section class="stage">
+    <div class="board-wrap">
+      <canvas id="board" aria-label="Game board"></canvas>
+      <div class="overlay" id="overlay" hidden>
+        <p class="overlay-title" id="overlay-title">Paused</p>
+        <p class="overlay-sub" id="overlay-sub"></p>
+        <button type="button" id="overlay-btn">Resume</button>
+      </div>
+    </div>
+  </section>
+  <section class="pad" aria-label="Controls">
+    <button type="button" data-act="left" aria-label="Move left">&#9664;</button>
+    <button type="button" data-act="rotate" aria-label="Rotate">&#8635;</button>
+    <button type="button" data-act="right" aria-label="Move right">&#9654;</button>
+    <button type="button" data-act="down" aria-label="Soft drop">&#9660;</button>
+    <button type="button" data-act="drop" class="wide" aria-label="Drop">Drop</button>
+  </section>
+  <footer class="foot"><span>Best <b id="best">0</b></span><span class="keys">&larr; &rarr; move &middot; &uarr; rotate &middot; &darr; down &middot; space drop &middot; P pause</span></footer>
+</main>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>
