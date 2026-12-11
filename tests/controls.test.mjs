@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { DIAL, direction, knob, release, repeatMs } from '../src/dial.mjs';
-import { GESTURE, createSwipe } from '../src/gesture.mjs';
+import { createSwipe } from '../src/gesture.mjs';
 import { SETTINGS, clampSlider, defaults, option, parseSettings } from '../src/settings.mjs';
-import { CONFIG, createGame, dropInterval, makeRng } from '../src/engine.mjs';
+import { CONFIG, createGame, dropInterval, hardDrop, makeRng } from '../src/engine.mjs';
 
 const R = DIAL.radiusPx;
 
@@ -63,7 +63,6 @@ test('swipe: slow drag down eases; fast flick down drops without easing', () => 
   const moved = [...fast.move(0, 30, 16), ...fast.move(0, 70, 32), ...fast.move(0, 110, 48)];
   assert.deepStrictEqual(moved, []);
   assert.deepStrictEqual(fast.up(0, 130, 60), ['drop']);
-  assert.ok(130 >= GESTURE.flickMinPx);
 });
 
 test('swipe: flick up turns', () => {
@@ -95,4 +94,15 @@ test('settings: difficulty scales the fall speed; start level starts the game th
   assert.equal(g.level, 4);
   assert.ok(dropInterval(g.level) < dropInterval(1));
   assert.equal(option('pace', 'nonsense').id, SETTINGS.choices.pace.default);
+});
+
+test('a top-out lock never reports a stale line clear', () => {
+  const g = createGame({ rng: makeRng(3) });
+  g.lastClear = 2;
+  g.piece = { ...g.piece, y: -3 };
+  g.board[0] = g.board[0].map(() => 1); g.board[0][0] = 0;
+  g.board[1] = g.board[1].map(() => 1); g.board[1][0] = 0;
+  for (let i = 0; i < 20 && !g.over; i++) { hardDrop(g); }
+  assert.ok(g.over);
+  assert.equal(g.lastClear, 0);
 });

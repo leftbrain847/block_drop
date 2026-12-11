@@ -394,6 +394,7 @@ for (const b of document.querySelectorAll('.pad button')) {
   const stop = () => { clearTimeout(t); clearInterval(t); t = 0; };
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (t) return; // already held by another finger: one repeat per button
     act(a);
     if (a === 'rotate' || a === 'drop') return;
     t = setTimeout(() => { t = setInterval(() => act(a), UI.repeatMs); }, UI.repeatDelayMs);
@@ -443,8 +444,8 @@ function dialMove(x, y, now) {
 els.dial.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (D.id !== null) return;
-  const r = els.dial.getBoundingClientRect();
-  Object.assign(D, { id: e.pointerId, cx: r.left + r.width / 2, cy: r.top + r.height / 2, t0: e.timeStamp, dir: null, pushedAt: null, acted: false, piece: game.spawned });
+  // Pushes count from where the thumb lands, not the dial's centre, so a tap anywhere on it turns.
+  Object.assign(D, { id: e.pointerId, cx: e.clientX, cy: e.clientY, t0: e.timeStamp, dir: null, pushedAt: null, acted: false, piece: game.spawned });
   els.dial.setPointerCapture(e.pointerId);
   els.dial.classList.add('held');
   dialMove(e.clientX, e.clientY, e.timeStamp);
@@ -466,8 +467,8 @@ els.dial.addEventListener('pointercancel', (e) => dialEnd(e, true));
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rotate', ArrowDown: 'down', ' ': 'drop', x: 'rotate' };
 addEventListener('keydown', (e) => {
   if (sheetOpen) { if (e.key === 'Escape') closeSheet(); return; }
-  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { setPaused(!paused); return; }
-  if (e.key === 'Enter' && (!started || game.over)) { start(); return; }
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); setPaused(!paused); return; }
+  if (e.key === 'Enter' && (!started || game.over)) { e.preventDefault(); start(); return; }
   const a = KEYS[e.key];
   if (!a) return;
   e.preventDefault();

@@ -4,7 +4,6 @@
 
 export const DIAL = {
   radiusPx: 44, // the circle the knob travels in
-  grabRadiusPx: 80, // a touch this close to the centre takes the dial
   deadZonePx: 6, // knob travel that means nothing
   pushShare: 0.45, // share of the radius the knob must travel to act
   repeatSlowMs: 190, // repeat interval just past the push point

@@ -136,6 +136,7 @@ export function hardDrop(g) {
 
 function lock(g) {
   const p = g.piece;
+  g.lastClear = 0;
   for (const [x, y] of cellsOf(p.shape, p.rot)) {
     const cy = p.y + y;
     if (cy < 0) {
