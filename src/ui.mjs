@@ -29,7 +29,7 @@ const els = {
   board: $('board'), next: $('next'), score: $('score'), lines: $('lines'), level: $('level'), best: $('best'), hint: $('hint'),
   overlay: $('overlay'), oTitle: $('overlay-title'), oSub: $('overlay-sub'), oBtn: $('overlay-btn'), pause: $('pause'),
   gear: $('gear'), scrim: $('sheet-scrim'), sheetBody: $('sheet-body'), done: $('sheet-done'), stage: document.querySelector('.stage'),
-  dial: $('dial'), knob: $('knob'), turn: $('turn'),
+  dial: $('dial'), knob: $('knob'),
 };
 const darkMq = matchMedia('(prefers-color-scheme: dark)');
 // The host page may force a theme with data-theme on <html>; otherwise follow the system.
@@ -400,7 +400,6 @@ for (const b of document.querySelectorAll('.pad button')) {
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
 }
-els.turn.addEventListener('pointerdown', (e) => { e.preventDefault(); act('rotate'); });
 
 // Swipes on the whole stage (dial and swipe modes). A swipe belongs to the piece it started on: once that piece lands,
 // the rest is ignored, so a flick can never drop the next piece too. In button mode a tap on the board turns the piece.

@@ -14,8 +14,8 @@ node --test
 ```
 
 ## Deployed
-- Live: (none yet; UAT build published as a private Claude artifact)
-- Day snapshot: `2026-12-11 - Block Drop` (pending J's UAT approval) (frozen; never edited)
+- Live: none (no hosted link yet; the day's build is a Claude artifact; public sprint site after the index refresh)
+- Day snapshot: `snapshots/2026-12-10 - Block Drop.html` (public) (frozen; never edited)
 - Living version: `live/Block Drop.html` (updated by every later change)
 
 ## Ship a sprint day

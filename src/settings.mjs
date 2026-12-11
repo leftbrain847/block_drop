@@ -16,8 +16,8 @@ export const SETTINGS = {
     side: {
       heading: 'Dial side',
       options: [
-        { id: 'right', label: 'Right', note: 'Dial under the right thumb, Turn under the left.' },
-        { id: 'left', label: 'Left', note: 'Dial under the left thumb, Turn under the right.' },
+        { id: 'right', label: 'Right', note: 'Dial under the right thumb.' },
+        { id: 'left', label: 'Left', note: 'Dial under the left thumb.' },
       ],
       default: 'right',
     },
