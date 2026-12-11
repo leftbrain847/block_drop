@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="sprint-public" content="yes">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Block Drop</title>
+<meta name="claude:search" content="Block Drop is a calm falling-block puzzle game. Steer and rotate four-cell pieces as they fall and fill whole rows to clear them; the pace rises with each level. Minimal, muted look with large on-screen buttons for phones and keyboard controls for desktop.">
+<style>
+:root {
+  --bg: #f4f3f0;
+  --panel: #ffffff;
+  --ink: #1d1d1f;
+  --muted: #8a8780;
+  --line: #e4e2dc;
+  --grid: #efeee9;
+  --accent: #2f2f33;
+  --radius: 14px;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --bg: #121214;
+    --panel: #1a1a1d;
+    --ink: #ececec;
+    --muted: #7d7d84;
+    --line: #2a2a2f;
+    --grid: #202024;
+    --accent: #ececec;
+  }
+}
+:root[data-theme=dark] {
+  --bg: #121214;
+  --panel: #1a1a1d;
+  --ink: #ececec;
+  --muted: #7d7d84;
+  --line: #2a2a2f;
+  --grid: #202024;
+  --accent: #ececec;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.app {
+  height: 100dvh;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.top { display: flex; align-items: center; justify-content: space-between; }
+h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+button:active { transform: scale(0.97); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icon { font-size: 13px; padding: 6px 12px; color: var(--muted); }
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 8px;
+}
+.stats > div {
+  background: var(--plastic), var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.stats span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.stats b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stats .next { align-items: center; padding: 7px 8px; }
+#next { width: 32px; height: 32px; }
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.board-wrap { position: relative; }
+#board {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: block;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  border-radius: var(--radius);
+}
+.overlay[hidden] { display: none; }
+.overlay-title { font-size: 22px; font-weight: 600; margin: 0; }
+.overlay-sub { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+.overlay button { padding: 10px 22px; font-weight: 600; background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.pad {
+  display: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.pad button { height: 52px; font-size: 18px; }
+.pad .wide { grid-column: 1 / -1; height: 44px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; }
+.pad-on .pad { display: grid; grid-template-columns: repeat(4, 1fr); }
+.foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); gap: 12px; min-height: 16px; }
+.foot b { color: var(--ink); font-weight: 600; }
+.foot .hint { text-align: right; }
+.keys { display: none; }
+@media (pointer: fine) { .keys { display: inline; } .foot .hint { display: none; } }
+.top-btns { display: flex; gap: 8px; }
+.gear { width: 36px; padding: 6px 0; display: grid; place-items: center; }
+.stage { touch-action: none; }
+
+/* Matte plastic surfaces: a soft top light, a shaded underside, no gloss. */
+:root { --plastic: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 45%, rgba(0,0,0,.12)); }
+
+/* The dial (after football_game's steering dial): a circle, a knob under the thumb, on the chosen side. */
+.dialbar { display: none; align-items: center; justify-content: flex-end; padding: 0 6px; }
+.dial-on .dialbar { display: flex; }
+.side-left .dialbar { justify-content: flex-start; }
+.dial {
+  position: relative; width: 112px; height: 112px; border-radius: 50%; flex: none; touch-action: none;
+  background: var(--plastic), var(--panel); border: 1px solid var(--line);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.10), inset 0 -1px 0 rgba(255,255,255,.35);
+}
+.knob {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  background: var(--plastic), var(--accent); box-shadow: 0 3px 8px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.25);
+  transition: transform .12s ease-out; pointer-events: none;
+}
+.dial.held .knob { transition: none; }
+
+/* Settings: a bottom sheet on a phone, a centred card on a wide screen; the game holds still while it's open. */
+.scrim { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.32); }
+.scrim[hidden] { display: none; }
+.sheet {
+  width: 100%; max-width: 440px; max-height: 86dvh; overflow-y: auto; padding: 14px 20px max(18px, env(safe-area-inset-bottom));
+  background: var(--panel); border: 1px solid var(--line); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18);
+}
+@media (min-width: 600px) and (min-height: 600px) { .scrim { align-items: center; } .sheet { border-radius: 20px; max-height: calc(100dvh - 48px); } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheet-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+#sheet-done { min-height: 40px; padding: 0 18px; font-weight: 600; background: var(--accent); color: var(--bg); border-color: var(--accent); }
+#sheet-body { display: flex; flex-direction: column; gap: 18px; }
+.set-row { display: flex; flex-direction: column; gap: 6px; }
+.set-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.set-label { margin: 0; font-size: 15px; font-weight: 600; }
+.set-value { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.set-blurb { margin: 0; min-height: 1.3em; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 12px; border: 1px solid var(--line); background: var(--grid); }
+.seg-opt { min-width: 0; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.seg-opt.on { background: var(--plastic), var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px var(--line) inset; }
+/* Sliders: a recessed track and a round matte knob. */
+.set-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; touch-action: pan-y; }
+.set-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line); box-shadow: inset 0 1px 2px rgba(0,0,0,.15); }
+.set-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); box-shadow: inset 0 1px 2px rgba(0,0,0,.15); }
+.set-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 0; background: var(--plastic), var(--accent); box-shadow: 0 2px 5px rgba(0,0,0,.25); }
+.set-range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--plastic), var(--accent); box-shadow: 0 2px 5px rgba(0,0,0,.25); }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1>Block Drop</h1>
+    <div class="top-btns">
+      <button class="icon" id="pause" type="button">Pause</button>
+      <button class="icon gear" id="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    </div>
+  </header>
+  <section class="stats" aria-live="polite">
+    <div><span>Score</span><b id="score">0</b></div>
+    <div><span>Lines</span><b id="lines">0</b></div>
+    <div><span>Level</span><b id="level">1</b></div>
+    <div class="next"><span>Next</span><canvas id="next" width="48" height="48" aria-label="Next piece"></canvas></div>
+  </section>
+  <section class="stage">
+    <div class="board-wrap">
+      <canvas id="board" aria-label="Game board"></canvas>
+      <div class="overlay" id="overlay" hidden>
+        <p class="overlay-title" id="overlay-title">Paused</p>
+        <p class="overlay-sub" id="overlay-sub"></p>
+        <button type="button" id="overlay-btn">Resume</button>
+      </div>
+    </div>
+  </section>
+  <section class="pad" aria-label="Controls">
+    <button type="button" data-act="left" aria-label="Move left">&#9664;</button>
+    <button type="button" data-act="rotate" aria-label="Turn">&#8635;</button>
+    <button type="button" data-act="right" aria-label="Move right">&#9654;</button>
+    <button type="button" data-act="down" aria-label="Soft drop">&#9660;</button>
+    <button type="button" data-act="drop" class="wide" aria-label="Drop">Drop</button>
+  </section>
+  <section class="dialbar" aria-label="Dial controls">
+    <div class="dial" id="dial" role="application" aria-label="Dial: push to move, flick down to drop, tap to turn"><div class="knob" id="knob"></div></div>
+  </section>
+  <footer class="foot"><span>Best <b id="best">0</b></span><span class="hint" id="hint"></span><span class="keys">&larr; &rarr; move &middot; &uarr; turn &middot; &darr; down &middot; space drop &middot; P pause</span></footer>
+  <div class="scrim" id="sheet-scrim" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head"><h2 id="sheet-title">Settings</h2><button type="button" id="sheet-done">Done</button></div>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+'use strict';
+// Block Drop rules: pure logic, no DOM. The page and the tests both use this file.
+// Every tunable lives in CONFIG; logic reads it instead of literals.
+
+const CONFIG = {
+  cols: 9, // board width in cells
+  rows: 16, // board height in cells
+  startLevel: 1,
+  linesPerLevel: 8, // lines cleared to go up one level
+  baseDropMs: 850, // gravity interval at level 1
+  dropStepMs: 70, // how much faster each level gets
+  minDropMs: 90, // gravity never gets faster than this
+  clearPoints: [0, 100, 250, 450, 700], // points for clearing 0..4 rows at once, times the level
+  softDropPoints: 1, // per row moved down by the player
+  hardDropPoints: 2, // per row fallen on a hard drop
+  kicks: [0, -1, 1, -2, 2], // sideways nudges tried when a rotation is blocked
+};
+
+// Four-cell shapes, each drawn in a square box. Rotations are computed, not listed.
+const SHAPES = [
+  { id: 'bar', box: 4, cells: [[0, 1], [1, 1], [2, 1], [3, 1]] },
+  { id: 'square', box: 2, cells: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+  { id: 'tee', box: 3, cells: [[1, 0], [0, 1], [1, 1], [2, 1]] },
+  { id: 'step-r', box: 3, cells: [[1, 0], [2, 0], [0, 1], [1, 1]] },
+  { id: 'step-l', box: 3, cells: [[0, 0], [1, 0], [1, 1], [2, 1]] },
+  { id: 'hook-l', box: 3, cells: [[0, 0], [0, 1], [1, 1], [2, 1]] },
+  { id: 'hook-r', box: 3, cells: [[2, 0], [0, 1], [1, 1], [2, 1]] },
+];
+
+// Cells of a shape at a rotation (0-3, clockwise), relative to the box's top-left corner.
+function cellsOf(shapeIndex, rot) {
+  const { box, cells } = SHAPES[shapeIndex];
+  const turns = ((rot % 4) + 4) % 4;
+  return cells.map(([x, y]) => {
+    for (let i = 0; i < turns; i++) [x, y] = [box - 1 - y, x];
+    return [x, y];
+  });
+}
+
+// Small seeded generator so games (and tests) can be replayed.
+function makeRng(seed = Date.now()) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >>> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+
+// Random shape, rerolled once if it repeats the last one so long droughts and streaks are rarer.
+function pickShape(rng, last) {
+  let i = Math.floor(rng() * SHAPES.length);
+  if (i === last) i = Math.floor(rng() * SHAPES.length);
+  return i;
+}
+
+function emptyBoard(cfg = CONFIG) {
+  return Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(0));
+}
+
+// startLevel (optional) overrides cfg.startLevel for this game only.
+function createGame({ cfg = CONFIG, rng = makeRng(), startLevel } = {}) {
+  if (startLevel !== undefined) cfg = { ...cfg, startLevel };
+  const g = { cfg, rng, board: emptyBoard(cfg), score: 0, lines: 0, level: cfg.startLevel, over: false, piece: null, next: pickShape(rng, -1), lastClear: 0, spawned: 0 };
+  spawn(g);
+  return g;
+}
+
+function fits(g, shape, rot, px, py) {
+  return cellsOf(shape, rot).every(([x, y]) => {
+    const cx = px + x;
+    const cy = py + y;
+    if (cx < 0 || cx >= g.cfg.cols || cy >= g.cfg.rows) return false;
+    return cy < 0 || g.board[cy][cx] === 0;
+  });
+}
+
+function spawn(g) {
+  const shape = g.next;
+  g.next = pickShape(g.rng, shape);
+  const { box } = SHAPES[shape];
+  const x = Math.floor((g.cfg.cols - box) / 2);
+  const top = Math.min(...cellsOf(shape, 0).map(([, y]) => y));
+  g.piece = { shape, rot: 0, x, y: -top };
+  g.spawned += 1; // lets the page tell one piece from the next (a swipe ends with its piece)
+  if (!fits(g, shape, 0, x, g.piece.y)) g.over = true;
+}
+
+function move(g, dx) {
+  if (g.over) return false;
+  const p = g.piece;
+  if (!fits(g, p.shape, p.rot, p.x + dx, p.y)) return false;
+  p.x += dx;
+  return true;
+}
+
+function rotate(g, dir = 1) {
+  if (g.over) return false;
+  const p = g.piece;
+  const rot = (p.rot + dir + 4) % 4;
+  for (const k of g.cfg.kicks) {
+    if (fits(g, p.shape, rot, p.x + k, p.y)) {
+      p.rot = rot;
+      p.x += k;
+      return true;
+    }
+  }
+  return false;
+}
+
+// One row down. Returns true if the piece moved; otherwise it locks in place.
+function step(g, { byPlayer = false } = {}) {
+  if (g.over) return false;
+  const p = g.piece;
+  if (fits(g, p.shape, p.rot, p.x, p.y + 1)) {
+    p.y += 1;
+    if (byPlayer) g.score += g.cfg.softDropPoints;
+    return true;
+  }
+  lock(g);
+  return false;
+}
+
+function hardDrop(g) {
+  if (g.over) return 0;
+  const p = g.piece;
+  let rows = 0;
+  while (fits(g, p.shape, p.rot, p.x, p.y + 1)) {
+    p.y += 1;
+    rows += 1;
+  }
+  g.score += rows * g.cfg.hardDropPoints;
+  lock(g);
+  return rows;
+}
+
+function lock(g) {
+  const p = g.piece;
+  g.lastClear = 0;
+  for (const [x, y] of cellsOf(p.shape, p.rot)) {
+    const cy = p.y + y;
+    if (cy < 0) {
+      g.over = true;
+      return;
+    }
+    g.board[cy][p.x + x] = p.shape + 1;
+  }
+  const cleared = clearRows(g);
+  g.lastClear = cleared;
+  if (cleared) {
+    g.score += g.cfg.clearPoints[Math.min(cleared, g.cfg.clearPoints.length - 1)] * g.level;
+    g.lines += cleared;
+    g.level = g.cfg.startLevel + Math.floor(g.lines / g.cfg.linesPerLevel);
+  }
+  spawn(g);
+}
+
+function clearRows(g) {
+  const kept = g.board.filter((row) => row.some((c) => c === 0));
+  const cleared = g.cfg.rows - kept.length;
+  while (kept.length < g.cfg.rows) kept.unshift(Array(g.cfg.cols).fill(0));
+  g.board = kept;
+  return cleared;
+}
+
+// pace scales the whole curve (difficulty): above 1 is slower, below 1 faster. Level 1 is the curve's start.
+function dropInterval(level, cfg = CONFIG, pace = 1) {
+  const ms = Math.max(cfg.minDropMs, cfg.baseDropMs - (level - 1) * cfg.dropStepMs);
+  return Math.max(cfg.minDropMs, Math.round(ms * pace));
+}
+
+// Swipe controls: turns one finger's path into game actions. Pure (no DOM), so it is tested on its own.
+// Drag sideways: one column per `cellPx`. Drag down: one row per `cellPx`. Flick down: drop. Tap or flick up: turn.
+
+const GESTURE = {
+  lockPx: 10, // movement before the drag picks an axis
+  tapMaxPx: 10, // a touch that moves less than this...
+  tapMaxMs: 280, // ...and lifts within this is a tap
+  flickPxPerMs: 0.9, // release speed that counts as a flick
+  flickMinPx: 36, // and the least distance a flick must cover
+  sampleMs: 90, // the window the release speed is measured over
+};
+
+function createSwipe({ cellPx = 24, cfg = GESTURE } = {}) {
+  let start = null; // { x, y, t }
+  let anchor = null; // where the next column or row is counted from
+  let axis = null; // 'x' | 'y' | null
+  let samples = [];
+  let fastDown = false; // a quick downward drag is held back as a possible flick, not eased row by row
+
+  const speedY = (t) => {
+    const recent = samples.filter((s) => t - s.t <= cfg.sampleMs);
+    if (recent.length < 2) return 0;
+    const a = recent[0];
+    const b = recent[recent.length - 1];
+    return b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;
+  };
+
+  return {
+    setCell(px) { cellPx = px; },
+    down(x, y, t) {
+      start = { x, y, t };
+      anchor = { x, y };
+      axis = null;
+      samples = [{ x, y, t }];
+      fastDown = false;
+      return [];
+    },
+    move(x, y, t) {
+      if (!start) return [];
+      samples.push({ x, y, t });
+      const dx = x - start.x;
+      const dy = y - start.y;
+      if (!axis) {
+        if (Math.hypot(dx, dy) < cfg.lockPx) return [];
+        axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      }
+      const out = [];
+      if (axis === 'x') {
+        const steps = Math.trunc((x - anchor.x) / cellPx);
+        for (let i = 0; i < Math.abs(steps); i++) out.push(steps > 0 ? 'right' : 'left');
+        anchor.x += steps * cellPx;
+      } else {
+        const v = speedY(t);
+        if (v >= cfg.flickPxPerMs) fastDown = true;
+        else if (fastDown && v < cfg.flickPxPerMs / 2) { fastDown = false; anchor.y = y; } // slowed down: ease again from here
+        if (fastDown) return out;
+        const steps = Math.trunc((y - anchor.y) / cellPx);
+        if (steps > 0) {
+          for (let i = 0; i < steps; i++) out.push('down');
+          anchor.y += steps * cellPx;
+        }
+      }
+      return out;
+    },
+    up(x, y, t) {
+      if (!start) return [];
+      samples.push({ x, y, t });
+      const dx = x - start.x;
+      const dy = y - start.y;
+      const v = speedY(t);
+      const s = start;
+      start = null;
+      if (!axis && Math.hypot(dx, dy) < cfg.tapMaxPx && t - s.t <= cfg.tapMaxMs) return ['rotate'];
+      if (axis === 'y') {
+        if (dy >= cfg.flickMinPx && v >= cfg.flickPxPerMs) return ['drop'];
+        if (dy <= -cfg.flickMinPx) return ['rotate'];
+      }
+      return [];
+    },
+    cancel() { start = null; },
+  };
+}
+
+// The dial: a circle with a knob under the thumb (after football_game's steering dial). Pure, so it is tested alone.
+// Push the knob left or right to move (held, it repeats, faster near the rim); push down to ease down;
+// flick down and let go to drop; tap the dial or flick up to turn.
+
+const DIAL = {
+  radiusPx: 44, // the circle the knob travels in
+  deadZonePx: 6, // knob travel that means nothing
+  pushShare: 0.45, // share of the radius the knob must travel to act
+  repeatSlowMs: 190, // repeat interval just past the push point
+  repeatFastMs: 60, // repeat interval at the rim
+  firstRepeatMs: 170, // pause before the first repeat
+  tapMaxMs: 260, // a touch that never pushes and lifts this soon is a tap
+  flickMaxMs: 240, // a push to the rim and release this soon is a flick
+};
+
+// Knob position for a thumb at (dx, dy) from the centre: clamped to the circle.
+function knob(dx, dy, cfg = DIAL) {
+  const d = Math.hypot(dx, dy);
+  if (d <= cfg.radiusPx) return { x: dx, y: dy };
+  return { x: (dx / d) * cfg.radiusPx, y: (dy / d) * cfg.radiusPx };
+}
+
+// Which way the knob is pushed, or null inside the push point. Screen y grows downward.
+function direction(k, cfg = DIAL) {
+  const d = Math.hypot(k.x, k.y);
+  if (d < Math.max(cfg.deadZonePx, cfg.pushShare * cfg.radiusPx)) return null;
+  if (Math.abs(k.x) >= Math.abs(k.y)) return k.x > 0 ? 'right' : 'left';
+  return k.y > 0 ? 'down' : 'up';
+}
+
+// How often a held push repeats: slower just past the push point, fastest at the rim.
+function repeatMs(k, cfg = DIAL) {
+  const push = cfg.pushShare * cfg.radiusPx;
+  const t = Math.min(1, Math.max(0, (Math.hypot(k.x, k.y) - push) / (cfg.radiusPx - push)));
+  return Math.round(cfg.repeatSlowMs + (cfg.repeatFastMs - cfg.repeatSlowMs) * t);
+}
+
+// What letting go does: 'rotate' for a tap or a flick up, 'drop' for a flick down, else nothing.
+// pushedAt: when the knob first passed the push point (null if never); heldMs: time from touch to release;
+// dir: the push direction at release; acted: whether a held push already moved the piece.
+function release({ heldMs, pushedAt, dir, acted, now }, cfg = DIAL) {
+  if (pushedAt === null) return heldMs <= cfg.tapMaxMs ? 'rotate' : null;
+  const quick = now - pushedAt <= cfg.flickMaxMs;
+  if (dir === 'up' && quick) return 'rotate';
+  if (dir === 'down' && quick && !acted) return 'drop';
+  return null;
+}
+
+// Player settings: the gear sheet's choices and sliders. Pure (no DOM); stored as JSON in localStorage.
+// Anything missing or unreadable falls back to the default, one setting at a time.
+
+const SETTINGS = {
+  key: 'block-drop.settings.v1',
+  choices: {
+    controls: {
+      heading: 'Controls',
+      options: [
+        { id: 'dial', label: 'Dial', note: 'Push the knob to move or ease down, flick down to drop, tap it to turn. Swipes on the board work too.' },
+        { id: 'swipe', label: 'Swipes', note: 'Drag on the board to move, tap to turn, drag down to ease down, flick down to drop.' },
+        { id: 'buttons', label: 'Buttons', note: 'On-screen buttons under the board. Hold an arrow to repeat.' },
+      ],
+      default: 'dial',
+    },
+    side: {
+      heading: 'Dial side',
+      options: [
+        { id: 'right', label: 'Right', note: 'Dial under the right thumb.' },
+        { id: 'left', label: 'Left', note: 'Dial under the left thumb.' },
+      ],
+      default: 'right',
+    },
+    pace: {
+      heading: 'Difficulty',
+      options: [
+        { id: 'calm', label: 'Calm', value: 1.5, note: 'Pieces fall at two-thirds speed.' },
+        { id: 'steady', label: 'Steady', value: 1, note: 'The standard pace.' },
+        { id: 'brisk', label: 'Brisk', value: 0.75, note: 'A third faster from the start.' },
+        { id: 'fierce', label: 'Fierce', value: 0.55, note: 'Nearly twice as fast. For warmed-up hands.' },
+      ],
+      default: 'steady',
+    },
+    finish: {
+      heading: 'Finish',
+      options: [
+        { id: 'matte', label: 'Matte', note: 'Solid blocks with a soft grain, like moulded plastic.' },
+        { id: 'flat', label: 'Flat', note: 'Plain colour, no texture.' },
+      ],
+      default: 'matte',
+    },
+  },
+  sliders: {
+    startLevel: { heading: 'Start level', min: 1, max: 10, step: 1, default: 1, unit: '', note: 'New games begin here. Takes effect on the next game.' },
+    swipe: { heading: 'Swipe distance', min: 14, max: 40, step: 2, default: 24, unit: ' px', note: 'How far a finger travels to move one column. Shorter is more sensitive.' },
+    grain: { heading: 'Grain', min: 0, max: 10, step: 1, default: 5, unit: '', note: 'How much texture shows on matte blocks.' },
+  },
+};
+
+function defaults() {
+  const out = {};
+  for (const [k, c] of Object.entries(SETTINGS.choices)) out[k] = c.default;
+  for (const [k, s] of Object.entries(SETTINGS.sliders)) out[k] = s.default;
+  return out;
+}
+
+function clampSlider(key, v) {
+  const s = SETTINGS.sliders[key];
+  if (typeof v !== 'number' || !Number.isFinite(v)) return s.default;
+  const snapped = s.min + Math.round((v - s.min) / s.step) * s.step;
+  return Math.min(s.max, Math.max(s.min, snapped));
+}
+
+function parseSettings(raw) {
+  const out = defaults();
+  if (!raw) return out;
+  let v;
+  try { v = JSON.parse(raw); } catch { return out; }
+  if (!v || typeof v !== 'object') return out;
+  for (const [k, c] of Object.entries(SETTINGS.choices)) if (c.options.some((o) => o.id === v[k])) out[k] = v[k];
+  for (const k of Object.keys(SETTINGS.sliders)) if (k in v) out[k] = clampSlider(k, v[k]);
+  return out;
+}
+
+function option(key, id) {
+  const c = SETTINGS.choices[key];
+  return c.options.find((o) => o.id === id) ?? c.options.find((o) => o.id === c.default);
+}
+
+// Block Drop page: draws the board, handles the dial, swipes, buttons and keys, and the settings sheet.
+// Rules live in engine.mjs, swipe reading in gesture.mjs, the dial in dial.mjs, settings in settings.mjs.
+
+
+
+
+const UI = {
+  maxCell: 34, // px, largest cell on big screens
+  gap: 2, // px between cells
+  cellRadius: 0.2, // corner radius as a share of the cell
+  repeatDelayMs: 170, // hold a button this long before it repeats
+  repeatMs: 55, // then repeat this often
+  clearFlashMs: 160,
+  bestKey: 'block-drop.best',
+  noiseTile: 64, // px, the grain texture's repeating tile
+  grainAlphaPerStep: 0.022, // grain strength per slider step
+  // Matte plastic: soft light from above, no gloss. Shares of white/black over the base colour.
+  plastic: { topLight: 0.16, bottomShade: 0.2, rimLight: 0.22, rimShade: 0.18 },
+  // Muted, low-chroma tones: one per shape, light then dark theme.
+  tones: {
+    light: ['#6f7f99', '#b0925f', '#8673a3', '#6f9479', '#ad7666', '#5f8692', '#9a8f6e'],
+    dark: ['#7f90ab', '#c09f6c', '#9886b4', '#80a68a', '#bd8676', '#7098a4', '#ab9f7d'],
+  },
+};
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  board: $('board'), next: $('next'), score: $('score'), lines: $('lines'), level: $('level'), best: $('best'), hint: $('hint'),
+  overlay: $('overlay'), oTitle: $('overlay-title'), oSub: $('overlay-sub'), oBtn: $('overlay-btn'), pause: $('pause'),
+  gear: $('gear'), scrim: $('sheet-scrim'), sheetBody: $('sheet-body'), done: $('sheet-done'), stage: document.querySelector('.stage'),
+  dial: $('dial'), knob: $('knob'),
+};
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+// The host page may force a theme with data-theme on <html>; otherwise follow the system.
+const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && darkMq.matches); };
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function store(op, key, value) {
+  try { return op === 'get' ? localStorage.getItem(key) : localStorage.setItem(key, value); } catch { return null; /* storage blocked: lasts this visit */ }
+}
+
+let settings = parseSettings(store('get', SETTINGS.key));
+let game = createGame({ startLevel: settings.startLevel });
+let paused = false;
+let started = false;
+let sheetOpen = false;
+let last = 0;
+let acc = 0;
+let flashUntil = 0;
+let cell = 24;
+let best = Number(store('get', UI.bestKey)) || 0;
+const swipe = createSwipe({ cellPx: settings.swipe });
+
+// ---------- Matte plastic blocks: each tone drawn once per size, then stamped ----------
+
+let sprites = new Map();
+let noise = null;
+
+function noiseTile() {
+  if (noise) return noise;
+  const n = UI.noiseTile;
+  noise = document.createElement('canvas');
+  noise.width = n;
+  noise.height = n;
+  const ctx = noise.getContext('2d');
+  const img = ctx.createImageData(n, n);
+  let s = 0x9e3779b9;
+  for (let i = 0; i < img.data.length; i += 4) {
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+    const v = (s >>> 24) > 127 ? 255 : 0;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = (s >>> 8) & 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return noise;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function sprite(color, size) {
+  const dpr = window.devicePixelRatio || 1;
+  const key = `${color}|${size}|${dpr}|${settings.finish}|${settings.grain}`;
+  let c = sprites.get(key);
+  if (c) return c;
+  const px = Math.max(1, Math.round(size * dpr));
+  c = document.createElement('canvas');
+  c.width = px;
+  c.height = px;
+  const ctx = c.getContext('2d');
+  const g = (UI.gap / 2) * dpr;
+  const s = px - 2 * g;
+  const r = s * UI.cellRadius;
+  roundRect(ctx, g, g, s, s, r);
+  ctx.fillStyle = color;
+  ctx.fill();
+  if (settings.finish === 'matte') {
+    const P = UI.plastic;
+    ctx.save();
+    roundRect(ctx, g, g, s, s, r);
+    ctx.clip();
+    const light = ctx.createLinearGradient(0, g, 0, g + s);
+    light.addColorStop(0, `rgba(255,255,255,${P.topLight})`);
+    light.addColorStop(0.45, 'rgba(255,255,255,0)');
+    light.addColorStop(1, `rgba(0,0,0,${P.bottomShade})`);
+    ctx.fillStyle = light;
+    ctx.fillRect(g, g, s, s);
+    if (settings.grain > 0) {
+      ctx.globalAlpha = settings.grain * UI.grainAlphaPerStep;
+      ctx.fillStyle = ctx.createPattern(noiseTile(), 'repeat');
+      ctx.fillRect(g, g, s, s);
+      ctx.globalAlpha = 1;
+    }
+    // Moulded edge: a soft lit rim on top, a shaded one underneath.
+    const lw = Math.max(1, dpr);
+    ctx.lineWidth = lw * 2;
+    ctx.strokeStyle = `rgba(255,255,255,${P.rimLight})`;
+    roundRect(ctx, g, g + lw, s, s, r);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(0,0,0,${P.rimShade})`;
+    roundRect(ctx, g, g - lw, s, s, r);
+    ctx.stroke();
+    ctx.restore();
+  }
+  sprites.set(key, c);
+  return c;
+}
+
+function well(ctx, x, y, size, color) {
+  const g = UI.gap / 2;
+  const s = size - UI.gap;
+  ctx.fillStyle = color;
+  roundRect(ctx, x + g, y + g, s, s, s * UI.cellRadius);
+  ctx.fill();
+}
+
+// ---------- Layout and drawing ----------
+
+function layout() {
+  const stage = els.stage.getBoundingClientRect();
+  const byW = (stage.width - 2) / CONFIG.cols;
+  const byH = (stage.height - 2) / CONFIG.rows;
+  cell = Math.max(12, Math.floor(Math.min(UI.maxCell, byW, byH)));
+  const w = cell * CONFIG.cols;
+  const h = cell * CONFIG.rows;
+  const dpr = window.devicePixelRatio || 1;
+  els.board.width = w * dpr;
+  els.board.height = h * dpr;
+  els.board.style.width = `${w}px`;
+  els.board.style.height = `${h}px`;
+  els.board.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = 32;
+  els.next.width = n * dpr;
+  els.next.height = n * dpr;
+  els.next.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+function draw() {
+  const ctx = els.board.getContext('2d');
+  const tones = isDark() ? UI.tones.dark : UI.tones.light;
+  const w = cell * CONFIG.cols;
+  const h = cell * CONFIG.rows;
+  ctx.clearRect(0, 0, w, h);
+  const grid = css('--grid');
+  for (let y = 0; y < CONFIG.rows; y++) {
+    for (let x = 0; x < CONFIG.cols; x++) {
+      const v = game.board[y][x];
+      if (v) ctx.drawImage(sprite(tones[v - 1], cell), x * cell, y * cell, cell, cell);
+      else well(ctx, x * cell, y * cell, cell, grid);
+    }
+  }
+  if (!game.over) {
+    const p = game.piece;
+    const img = sprite(tones[p.shape], cell);
+    for (const [x, y] of cellsOf(p.shape, p.rot)) {
+      if (p.y + y >= 0) ctx.drawImage(img, (p.x + x) * cell, (p.y + y) * cell, cell, cell);
+    }
+  }
+  if (performance.now() < flashUntil) {
+    ctx.fillStyle = css('--panel');
+    ctx.globalAlpha = 0.35;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+  }
+  drawNext(tones);
+  els.score.textContent = game.score;
+  els.lines.textContent = game.lines;
+  els.level.textContent = game.level;
+  els.best.textContent = Math.max(best, game.score);
+}
+
+function drawNext(tones) {
+  const ctx = els.next.getContext('2d');
+  const n = 32;
+  ctx.clearRect(0, 0, n, n);
+  const cells = cellsOf(game.next, 0);
+  const xs = cells.map(([x]) => x);
+  const ys = cells.map(([, y]) => y);
+  const cw = Math.max(...xs) - Math.min(...xs) + 1;
+  const ch = Math.max(...ys) - Math.min(...ys) + 1;
+  const s = Math.floor(n / Math.max(4, cw, ch));
+  const ox = (n - cw * s) / 2 - Math.min(...xs) * s;
+  const oy = (n - ch * s) / 2 - Math.min(...ys) * s;
+  const img = sprite(tones[game.next], s);
+  for (const [x, y] of cells) ctx.drawImage(img, ox + x * s, oy + y * s, s, s);
+}
+
+// ---------- Play ----------
+
+function showOverlay(title, sub, btn) {
+  els.oTitle.textContent = title;
+  els.oSub.textContent = sub;
+  els.oBtn.textContent = btn;
+  els.overlay.hidden = false;
+}
+
+function after(cleared) {
+  if (cleared) flashUntil = performance.now() + UI.clearFlashMs;
+  if (game.over) {
+    if (game.score > best) { best = game.score; store('set', UI.bestKey, String(best)); }
+    showOverlay('Game over', `Score ${game.score} · ${game.lines} lines`, 'Play again');
+  }
+  draw();
+}
+
+const live = () => started && !paused && !sheetOpen && !game.over;
+
+function act(a) {
+  if (!live()) return;
+  if (a === 'left') move(game, -1);
+  else if (a === 'right') move(game, 1);
+  else if (a === 'rotate') rotate(game, 1);
+  else if (a === 'down') { if (!step(game, { byPlayer: true })) { acc = 0; return after(game.lastClear); } }
+  else if (a === 'drop') { hardDrop(game); acc = 0; return after(game.lastClear); }
+  draw();
+}
+
+function setPaused(v) {
+  if (!started || game.over) return;
+  paused = v;
+  els.pause.textContent = v ? 'Resume' : 'Pause';
+  if (v) showOverlay('Paused', '', 'Resume');
+  else { els.overlay.hidden = true; last = performance.now(); }
+}
+
+function start() {
+  if (game.over || !started) game = createGame({ startLevel: settings.startLevel });
+  started = true;
+  paused = false;
+  els.pause.textContent = 'Pause';
+  els.overlay.hidden = true;
+  acc = 0;
+  last = performance.now();
+  draw();
+}
+
+function loop(now) {
+  if (live()) {
+    acc += now - last;
+    const every = dropInterval(game.level, CONFIG, option('pace', settings.pace).value);
+    while (acc >= every && !game.over) {
+      acc -= every;
+      if (!step(game)) after(game.lastClear);
+    }
+    draw();
+  } else if (now < flashUntil + 50) draw();
+  last = now;
+  requestAnimationFrame(loop);
+}
+
+// ---------- Settings sheet (segmented rows and sliders, applied live) ----------
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+const HINTS = {
+  dial: 'Push to move · flick down to drop · tap to turn',
+  swipe: 'Drag to move · flick down to drop · tap to turn',
+  buttons: 'Hold an arrow to repeat',
+};
+
+function apply() {
+  store('set', SETTINGS.key, JSON.stringify(settings));
+  const b = document.body.classList;
+  b.toggle('pad-on', settings.controls === 'buttons');
+  b.toggle('dial-on', settings.controls === 'dial');
+  b.toggle('side-left', settings.side === 'left');
+  els.hint.textContent = HINTS[settings.controls];
+  swipe.setCell(settings.swipe);
+  sprites = new Map();
+  if (!started) game = createGame({ startLevel: settings.startLevel });
+  layout();
+}
+
+function segRow(key) {
+  const c = SETTINGS.choices[key];
+  const row = el('div', 'set-row');
+  const label = el('h3', 'set-label', c.heading);
+  label.id = `set-${key}`;
+  const seg = el('div', 'seg');
+  seg.setAttribute('role', 'radiogroup');
+  seg.setAttribute('aria-labelledby', label.id);
+  const blurb = el('p', 'set-blurb');
+  const buttons = c.options.map((o) => {
+    const b = el('button', 'seg-opt', o.label);
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => choose(o.id));
+    return b;
+  });
+  const paint = () => c.options.forEach((o, i) => {
+    const on = settings[key] === o.id;
+    buttons[i].classList.toggle('on', on);
+    buttons[i].setAttribute('aria-checked', String(on));
+    buttons[i].tabIndex = on ? 0 : -1;
+    if (on) blurb.textContent = o.note;
+  });
+  function choose(id) { settings = { ...settings, [key]: id }; paint(); apply(); }
+  seg.addEventListener('keydown', (e) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const i = c.options.findIndex((o) => o.id === settings[key]);
+    const j = Math.min(c.options.length - 1, Math.max(0, i + d));
+    choose(c.options[j].id);
+    buttons[j].focus();
+  });
+  seg.append(...buttons);
+  paint();
+  row.append(label, seg, blurb);
+  return row;
+}
+
+function sliderRow(key) {
+  const s = SETTINGS.sliders[key];
+  const row = el('div', 'set-row');
+  const head = el('div', 'set-head');
+  const label = el('label', 'set-label', s.heading);
+  label.htmlFor = `set-${key}`;
+  const value = el('span', 'set-value', `${settings[key]}${s.unit}`);
+  const range = el('input', 'set-range');
+  Object.assign(range, { type: 'range', id: `set-${key}`, min: s.min, max: s.max, step: s.step, value: settings[key] });
+  range.addEventListener('input', () => {
+    settings = { ...settings, [key]: Number(range.value) };
+    value.textContent = `${settings[key]}${s.unit}`;
+    apply();
+  });
+  head.append(label, value);
+  row.append(head, range, el('p', 'set-blurb', s.note));
+  return row;
+}
+
+function buildSheet() {
+  els.sheetBody.replaceChildren(
+    segRow('controls'), segRow('side'), sliderRow('swipe'),
+    segRow('pace'), sliderRow('startLevel'),
+    segRow('finish'), sliderRow('grain'),
+  );
+}
+
+function openSheet() {
+  sheetOpen = true;
+  els.scrim.hidden = false;
+  els.done.focus();
+}
+function closeSheet() {
+  sheetOpen = false;
+  els.scrim.hidden = true;
+  last = performance.now();
+  els.gear.focus();
+}
+
+// ---------- Input ----------
+
+els.oBtn.addEventListener('click', () => (paused ? setPaused(false) : start()));
+els.pause.addEventListener('click', () => (started ? setPaused(!paused) : start()));
+els.gear.addEventListener('click', openSheet);
+els.done.addEventListener('click', closeSheet);
+els.scrim.addEventListener('pointerdown', (e) => { if (e.target === els.scrim) closeSheet(); });
+
+// Buttons: tap once, or hold to repeat (except turn and drop).
+for (const b of document.querySelectorAll('.pad button')) {
+  const a = b.dataset.act;
+  let t = 0;
+  const stop = () => { clearTimeout(t); clearInterval(t); t = 0; };
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (t) return; // already held by another finger: one repeat per button
+    act(a);
+    if (a === 'rotate' || a === 'drop') return;
+    t = setTimeout(() => { t = setInterval(() => act(a), UI.repeatMs); }, UI.repeatDelayMs);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+}
+
+// Swipes on the whole stage (dial and swipe modes). A swipe belongs to the piece it started on: once that piece lands,
+// the rest is ignored, so a flick can never drop the next piece too. In button mode a tap on the board turns the piece.
+let swipePiece = -1;
+let swipeId = null;
+els.stage.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.overlay') || swipeId !== null) return;
+  if (settings.controls === 'buttons') { if (e.target === els.board) act('rotate'); return; }
+  swipeId = e.pointerId;
+  els.stage.setPointerCapture(e.pointerId);
+  swipePiece = game.spawned;
+  swipe.down(e.clientX, e.clientY, e.timeStamp);
+});
+const runSwipe = (actions) => { for (const a of actions) if (game.spawned === swipePiece) act(a); };
+els.stage.addEventListener('pointermove', (e) => { if (e.pointerId === swipeId) runSwipe(swipe.move(e.clientX, e.clientY, e.timeStamp)); });
+els.stage.addEventListener('pointerup', (e) => { if (e.pointerId === swipeId) { swipeId = null; runSwipe(swipe.up(e.clientX, e.clientY, e.timeStamp)); } });
+els.stage.addEventListener('pointercancel', (e) => { if (e.pointerId === swipeId) { swipeId = null; swipe.cancel(); } });
+
+// The dial: the knob follows the thumb; a push acts at once (down waits a beat, so a quick flick can drop instead),
+// then repeats while held, faster near the rim. Like a swipe, a hold ends with its piece.
+const D = { id: null, cx: 0, cy: 0, t0: 0, k: { x: 0, y: 0 }, dir: null, pushedAt: null, acted: false, timer: 0, piece: -1 };
+function dialStop() { clearTimeout(D.timer); D.timer = 0; }
+function dialTick() {
+  if (game.spawned !== D.piece || !D.dir || D.dir === 'up') return;
+  act(D.dir);
+  D.acted = true;
+  D.timer = setTimeout(dialTick, repeatMs(D.k));
+}
+function dialMove(x, y, now) {
+  D.k = knob(x - D.cx, y - D.cy);
+  els.knob.style.transform = `translate(${D.k.x}px, ${D.k.y}px)`;
+  const dir = direction(D.k);
+  if (dir === D.dir) return;
+  dialStop();
+  D.dir = dir;
+  if (!dir) return;
+  if (D.pushedAt === null) D.pushedAt = now;
+  if (dir === 'left' || dir === 'right') dialTick();
+  else if (dir === 'down') D.timer = setTimeout(dialTick, DIAL.firstRepeatMs);
+}
+els.dial.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (D.id !== null) return;
+  // Pushes count from where the thumb lands, not the dial's centre, so a tap anywhere on it turns.
+  Object.assign(D, { id: e.pointerId, cx: e.clientX, cy: e.clientY, t0: e.timeStamp, dir: null, pushedAt: null, acted: false, piece: game.spawned });
+  els.dial.setPointerCapture(e.pointerId);
+  els.dial.classList.add('held');
+  dialMove(e.clientX, e.clientY, e.timeStamp);
+});
+els.dial.addEventListener('pointermove', (e) => { if (e.pointerId === D.id) dialMove(e.clientX, e.clientY, e.timeStamp); });
+function dialEnd(e, cancelled) {
+  if (e.pointerId !== D.id) return;
+  dialStop();
+  const a = cancelled ? null : release({ heldMs: e.timeStamp - D.t0, pushedAt: D.pushedAt, dir: D.dir, acted: D.acted, now: e.timeStamp });
+  if (a && game.spawned === D.piece) act(a);
+  D.id = null;
+  D.dir = null;
+  els.dial.classList.remove('held');
+  els.knob.style.transform = '';
+}
+els.dial.addEventListener('pointerup', (e) => dialEnd(e, false));
+els.dial.addEventListener('pointercancel', (e) => dialEnd(e, true));
+
+const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rotate', ArrowDown: 'down', ' ': 'drop', x: 'rotate' };
+addEventListener('keydown', (e) => {
+  if (sheetOpen) { if (e.key === 'Escape') closeSheet(); return; }
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); setPaused(!paused); return; }
+  if (e.key === 'Enter' && (!started || game.over)) { e.preventDefault(); start(); return; }
+  const a = KEYS[e.key];
+  if (!a) return;
+  e.preventDefault();
+  act(a);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+addEventListener('resize', layout);
+const retheme = () => { sprites = new Map(); draw(); };
+darkMq.addEventListener('change', retheme);
+new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+buildSheet();
+showOverlay('Block Drop', 'Fill a row to clear it.', 'Start');
+apply();
+requestAnimationFrame((t) => { last = t; loop(t); });
+
+})();
+</script>
+</body>
+</html>

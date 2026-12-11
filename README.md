@@ -1,21 +1,22 @@
-# PROJECT_NAME
+# Block Drop
 
-One line: what this does and who it's for.
+A calm, minimal falling-block puzzle game: one self-contained page, playable on phone (buttons) or desktop (keys).
 
 ## Run
 ```
-# exact commands from a clean clone
+node scripts/build.mjs        # writes dist/block-drop.html; open it in a browser
 ```
+No dependencies (Node 22+). Phone: the dial (push to move, flick down to drop, tap to turn) or swipes on the board; buttons are a setting (gear). Keys: ← → move, ↑ turn, ↓ down, space drop, P pause.
 
 ## Test
 ```
-# exact test command (CI runs the same thing)
+node --test
 ```
 
 ## Deployed
-- Live: (link)
-- Day snapshot: `YYYY-MM-DD - Project` (frozen; never edited)
-- Living version: `live/Project.html` (updated by every later change)
+- Live: none (no hosted link yet; the day's build is a Claude artifact; public sprint site after the index refresh)
+- Day snapshot: `snapshots/2026-12-10 - Block Drop.html` (public) (frozen; never edited)
+- Living version: `live/Block Drop.html` (updated by every later change)
 
 ## Ship a sprint day
 Set `project` in `sprint.config.json`, then freeze the day's page:
