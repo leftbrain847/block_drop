@@ -58,8 +58,10 @@ export function emptyBoard(cfg = CONFIG) {
   return Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(0));
 }
 
-export function createGame({ cfg = CONFIG, rng = makeRng() } = {}) {
-  const g = { cfg, rng, board: emptyBoard(cfg), score: 0, lines: 0, level: cfg.startLevel, over: false, piece: null, next: pickShape(rng, -1), lastClear: 0 };
+// startLevel (optional) overrides cfg.startLevel for this game only.
+export function createGame({ cfg = CONFIG, rng = makeRng(), startLevel } = {}) {
+  if (startLevel !== undefined) cfg = { ...cfg, startLevel };
+  const g = { cfg, rng, board: emptyBoard(cfg), score: 0, lines: 0, level: cfg.startLevel, over: false, piece: null, next: pickShape(rng, -1), lastClear: 0, spawned: 0 };
   spawn(g);
   return g;
 }
@@ -80,6 +82,7 @@ function spawn(g) {
   const x = Math.floor((g.cfg.cols - box) / 2);
   const top = Math.min(...cellsOf(shape, 0).map(([, y]) => y));
   g.piece = { shape, rot: 0, x, y: -top };
+  g.spawned += 1; // lets the page tell one piece from the next (a swipe ends with its piece)
   if (!fits(g, shape, 0, x, g.piece.y)) g.over = true;
 }
 
@@ -159,6 +162,8 @@ export function clearRows(g) {
   return cleared;
 }
 
-export function dropInterval(level, cfg = CONFIG) {
-  return Math.max(cfg.minDropMs, cfg.baseDropMs - (level - cfg.startLevel) * cfg.dropStepMs);
+// pace scales the whole curve (difficulty): above 1 is slower, below 1 faster. Level 1 is the curve's start.
+export function dropInterval(level, cfg = CONFIG, pace = 1) {
+  const ms = Math.max(cfg.minDropMs, cfg.baseDropMs - (level - 1) * cfg.dropStepMs);
+  return Math.max(cfg.minDropMs, Math.round(ms * pace));
 }

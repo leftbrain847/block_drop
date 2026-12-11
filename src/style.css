@@ -71,7 +71,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   gap: 8px;
 }
 .stats > div {
-  background: var(--panel);
+  background: var(--plastic), var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 7px 10px;
@@ -117,13 +117,68 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .overlay-sub { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
 .overlay button { padding: 10px 22px; font-weight: 600; background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .pad {
-  display: grid;
+  display: none;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
 }
 .pad button { height: 52px; font-size: 18px; }
 .pad .wide { grid-column: 1 / -1; height: 44px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; }
-.foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); gap: 12px; }
+.pad-on .pad { display: grid; grid-template-columns: repeat(4, 1fr); }
+.foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); gap: 12px; min-height: 16px; }
 .foot b { color: var(--ink); font-weight: 600; }
-@media (pointer: fine) and (min-height: 700px) { .keys { display: inline; } }
-@media (pointer: coarse) { .keys { display: none; } }
+.foot .hint { text-align: right; }
+.keys { display: none; }
+@media (pointer: fine) { .keys { display: inline; } .foot .hint { display: none; } }
+.top-btns { display: flex; gap: 8px; }
+.gear { width: 36px; padding: 6px 0; display: grid; place-items: center; }
+.stage { touch-action: none; }
+
+/* Matte plastic surfaces: a soft top light, a shaded underside, no gloss. */
+:root { --plastic: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 45%, rgba(0,0,0,.12)); }
+
+/* The dial (after football_game's steering dial): a circle, a knob under the thumb; Turn on the other side. */
+.dialbar { display: none; align-items: center; justify-content: space-between; padding: 0 6px; }
+.dial-on .dialbar { display: flex; }
+.side-left .dialbar { flex-direction: row-reverse; }
+.dial {
+  position: relative; width: 112px; height: 112px; border-radius: 50%; flex: none; touch-action: none;
+  background: var(--plastic), var(--panel); border: 1px solid var(--line);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.10), inset 0 -1px 0 rgba(255,255,255,.35);
+}
+.knob {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  background: var(--plastic), var(--accent); box-shadow: 0 3px 8px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.25);
+  transition: transform .12s ease-out; pointer-events: none;
+}
+.dial.held .knob { transition: none; }
+.turn {
+  width: 76px; height: 76px; border-radius: 50%; flex: none; font-size: 14px; font-weight: 600;
+  background: var(--plastic), var(--panel); box-shadow: 0 2px 6px rgba(0,0,0,.08);
+}
+
+/* Settings: a bottom sheet on a phone, a centred card on a wide screen; the game holds still while it's open. */
+.scrim { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.32); }
+.scrim[hidden] { display: none; }
+.sheet {
+  width: 100%; max-width: 440px; max-height: 86dvh; overflow-y: auto; padding: 14px 20px max(18px, env(safe-area-inset-bottom));
+  background: var(--panel); border: 1px solid var(--line); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18);
+}
+@media (min-width: 600px) and (min-height: 600px) { .scrim { align-items: center; } .sheet { border-radius: 20px; max-height: calc(100dvh - 48px); } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheet-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+#sheet-done { min-height: 40px; padding: 0 18px; font-weight: 600; background: var(--accent); color: var(--bg); border-color: var(--accent); }
+#sheet-body { display: flex; flex-direction: column; gap: 18px; }
+.set-row { display: flex; flex-direction: column; gap: 6px; }
+.set-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.set-label { margin: 0; font-size: 15px; font-weight: 600; }
+.set-value { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.set-blurb { margin: 0; min-height: 1.3em; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 12px; border: 1px solid var(--line); background: var(--grid); }
+.seg-opt { min-width: 0; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.seg-opt.on { background: var(--plastic), var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px var(--line) inset; }
+/* Sliders: a recessed track and a round matte knob. */
+.set-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; touch-action: pan-y; }
+.set-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line); box-shadow: inset 0 1px 2px rgba(0,0,0,.15); }
+.set-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); box-shadow: inset 0 1px 2px rgba(0,0,0,.15); }
+.set-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 0; background: var(--plastic), var(--accent); box-shadow: 0 2px 5px rgba(0,0,0,.25); }
+.set-range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--plastic), var(--accent); box-shadow: 0 2px 5px rgba(0,0,0,.25); }

@@ -6,7 +6,7 @@ A calm, minimal falling-block puzzle game: one self-contained page, playable on 
 ```
 node scripts/build.mjs        # writes dist/block-drop.html; open it in a browser
 ```
-No dependencies (Node 22+). Keys: ← → move, ↑ rotate, ↓ down, space drop, P pause.
+No dependencies (Node 22+). Phone: the dial (push to move, flick down to drop, tap to turn) or swipes on the board; buttons are a setting (gear). Keys: ← → move, ↑ turn, ↓ down, space drop, P pause.
 
 ## Test
 ```

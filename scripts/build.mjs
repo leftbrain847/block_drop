@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const BUILD = { src: 'src', out: 'dist/block-drop.html', modules: ['engine.mjs', 'ui.mjs'] };
+export const BUILD = { src: 'src', out: 'dist/block-drop.html', modules: ['engine.mjs', 'gesture.mjs', 'dial.mjs', 'settings.mjs', 'ui.mjs'] };
 
 // Turns the ES modules into one classic script: drops local imports and `export` keywords, wraps it in a scope.
 export function bundle(sources) {
